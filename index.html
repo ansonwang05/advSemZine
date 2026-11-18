@@ -5,13 +5,94 @@
     <meta name="viewport" content="width=device-width" />
     <title>Duo</title>
     <link rel="icon" type="image/x-icon" href="images/DuoFavicon.jpg"/>
-    <link rel="stylesheet" href="styles/style.css"/>
+    <link rel="stylesheet" href="css/style.css"/>
   </head>
   <body>
-    <h1>My main title</h1>
-    <img src="/images/DuoFavicon.jpg" alt="Dating Web App Logo" />
+    <header class="match-header">
+      <div class="header-container">
+        
+        <!-- Brand / Logo Section -->
+        <div class="brand-section">
+          <a href="index.html" class="logo-link" aria-label="Duo Dating App & Website">
+            <!-- Logo Placeholder -->
+            <img src="images/DuoFavicon.jpg" width="32" height="32" alt="Duo Logo" title="Duo Dating App">
+          </a>
+          <span class="brand-text">Duo</span>
+        </div>
+
+        <!-- Main Navigation Links -->
+        <nav class="nav-links">
+          
+          <!-- Dropdown 1: US Dating -->
+          <div class="nav-item has-dropdown">
+            <a href="#" class="nav-link">US Dating <span class="arrow">▾</span></a>
+            <div class="dropdown-menu">
+              <div class="dropdown-grid">
+                <div class="dropdown-column">
+                  <span class="dropdown-header">Top Cities</span>
+                  <a href="#" class="dropdown-item">New York, NY</a>
+                  <a href="#" class="dropdown-item">Los Angeles, CA</a>
+                  <a href="#" class="dropdown-item">Chicago, IL</a>
+                  <a href="#" class="dropdown-item">Houston, TX</a>
+                  <a href="#" class="dropdown-link-all">View All Cities →</a>
+                </div>
+                <div class="dropdown-column">
+                  <span class="dropdown-header">Featured States</span>
+                  <a href="#" class="dropdown-item">California</a>
+                  <a href="#" class="dropdown-item">Texas</a>
+                  <a href="#" class="dropdown-item">Florida</a>
+                  <a href="#" class="dropdown-item">New York</a>
+                  <a href="#" class="dropdown-link-all">View All States →</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dropdown 2: Singles Dating -->
+          <div class="nav-item has-dropdown">
+            <a href="#" class="nav-link">Singles Dating <span class="arrow">▾</span></a>
+            <div class="dropdown-menu">
+              <div class="dropdown-grid">
+                <div class="dropdown-column">
+                  <a href="#" class="dropdown-item">Single Men</a>
+                  <a href="#" class="dropdown-item">Single Women</a>
+                  <a href="#" class="dropdown-item">Gay Singles</a>
+                  <a href="#" class="dropdown-item">Lesbian Singles</a>
+                  <a href="#" class="dropdown-link-all">View All Singles →</a>
+                </div>
+                <div class="dropdown-column">
+                  <a href="#" class="dropdown-item">Christian Singles</a>
+                  <a href="#" class="dropdown-item">Jewish Singles</a>
+                  <a href="#" class="dropdown-item">Muslim Singles</a>
+                  <a href="#" class="dropdown-item">Senior Singles</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Standard Links -->
+          <a href="#" class="nav-link">Dating Advice</a>
+          <a href="#" class="nav-link">Free Dating</a>
+
+        </nav>
+
+        <!-- User Action / Sign In -->
+        <div class="action-section">
+          <button type="button" class="sign-in-btn">Sign In</button>
+        </div>
+
+      </div>
+    </header>
+
+    <div class="duo-container">
+      <img class="bg-image" src="images/DuoFavicon.jpg" alt="Duo Dating Web App Logo"/>
+      <div class="text-content">
+        <h1>Duo</h1>
+        <h2>Time to find your perfect match</h2>
+      </div>
+    </div>
+    
     <!-- 4 heading levels: -->
-    <h2>My top level heading</h2>
     <h3>My subheading</h3>
     <h4>My sub-subheading</h4>
     <p>This is a single paragraph</p>
