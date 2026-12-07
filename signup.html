@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Create your Duo account." />
+    <title>Create Account · Duo</title>
+    <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/auth.js" defer></script>
+  </head>
+  <body class="auth-page">
+    <header class="match-header">
+      <div class="header-container">
+        <a href="index.html" class="brand-section" aria-label="Duo home">
+          <img class="brand-logo" src="images/DuoFavicon.jpg" width="36" height="36" alt="" />
+          <span class="brand-text">Duo</span>
+        </a>
+        <a href="index.html" class="back-link">← Back to home</a>
+      </div>
+    </header>
+
+    <main class="auth-main">
+      <div class="auth-card">
+
+        <!-- Brand panel -->
+        <aside class="auth-brand">
+          <img src="images/DuoFavicon.jpg" class="auth-brand-logo" width="96" height="96" alt="" />
+          <h2>Find your duo</h2>
+          <p>Create a free account in under a minute and start meeting people who share your values.</p>
+          <ul class="auth-perks">
+            <li>Free to join and browse</li>
+            <li>Matches based on what matters to you</li>
+            <li>Guided prompts to break the ice</li>
+          </ul>
+        </aside>
+
+        <!-- Form panel -->
+        <section class="auth-form-panel">
+          <h1>Create your account</h1>
+          <p class="auth-sub">Already have an account? <a href="signin.html">Sign in</a></p>
+
+          <form class="auth-form" novalidate data-success="Account sign-up isn't connected to a server yet. Coming soon!">
+            <div class="field">
+              <label for="first-name">First name</label>
+              <input id="first-name" name="firstName" type="text" autocomplete="given-name" placeholder="Your first name" required />
+              <p class="field-error" id="first-name-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              <p class="field-error" id="email-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="gender">I am a</label>
+                <select id="gender" name="gender" required>
+                  <option value="" selected disabled>Select</option>
+                  <option>Man</option>
+                  <option>Woman</option>
+                  <option>Non-binary</option>
+                </select>
+                <p class="field-error" id="gender-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="seeking">Looking for</label>
+                <select id="seeking" name="seeking" required>
+                  <option value="" selected disabled>Select</option>
+                  <option>Men</option>
+                  <option>Women</option>
+                  <option>Everyone</option>
+                </select>
+                <p class="field-error" id="seeking-error" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="birthdate">Date of birth</label>
+              <input id="birthdate" name="birthdate" type="date" autocomplete="bday" data-min-age="18" required />
+              <p class="field-hint">You must be 18 or older to join Duo.</p>
+              <p class="field-error" id="birthdate-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="password">Password</label>
+              <div class="password-wrap">
+                <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required />
+                <button type="button" class="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
+              </div>
+              <p class="field-error" id="password-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="confirm-password">Confirm password</label>
+              <div class="password-wrap">
+                <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter your password" data-match="password" required />
+                <button type="button" class="toggle-password" aria-controls="confirm-password" aria-pressed="false">Show</button>
+              </div>
+              <p class="field-error" id="confirm-password-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label class="checkbox">
+                <input id="terms" type="checkbox" name="terms" required />
+                <span>I agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a></span>
+              </label>
+              <p class="field-error" id="terms-error" aria-live="polite"></p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+
+            <p class="form-status" role="status"></p>
+          </form>
+        </section>
+
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="section-inner footer-inner">
+        <span class="footer-brand">
+          <img src="images/DuoFavicon.jpg" width="24" height="24" alt="" /> Duo
+        </span>
+        <p>&copy; 2026 Duo. All rights reserved.</p>
+      </div>
+    </footer>
+  </body>
+</html>

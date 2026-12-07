@@ -619,7 +619,92 @@ button:focus-visible {
   font-size: 0.85rem;
 }
 
-.field input {
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d6472' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+}
+
+.field select:invalid {
+  color: #8a909b;
+}
+
+.field select option {
+  color: var(--ink);
+}
+
+.auth-perks {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.auth-perks li::before {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.field label.checkbox {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.field label.checkbox input {
+  margin-top: 3px;
+}
+
+/* When a field shows an error, the error replaces its hint */
+.field input[aria-invalid="true"] ~ .field-hint {
+  display: none;
+}
+
+.checkbox a {
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.checkbox a:hover {
+  text-decoration: underline;
+}
+
+.field input,
+.field select {
   width: 100%;
   padding: 12px 14px;
   font: inherit;
@@ -630,17 +715,20 @@ button:focus-visible {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   outline: none;
   border-color: var(--sky);
   box-shadow: 0 0 0 4px rgba(125, 184, 236, 0.25);
 }
 
-.field input[aria-invalid="true"] {
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
   border-color: #d6455d;
 }
 
-.field input[aria-invalid="true"]:focus {
+.field input[aria-invalid="true"]:focus,
+.field select[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 4px rgba(214, 69, 93, 0.15);
 }
 
@@ -744,7 +832,8 @@ button:focus-visible {
     margin: 0;
   }
 
-  .auth-brand p {
+  .auth-brand p,
+  .auth-perks {
     display: none;
   }
 
