@@ -2,30 +2,34 @@
 <html lang="en-US">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Duo is a dating web app that helps you find your perfect match." />
     <title>Duo</title>
-    <link rel="icon" type="image/x-icon" href="images/DuoFavicon.jpg"/>
-    <link rel="stylesheet" href="css/style.css"/>
+    <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/main.js" defer></script>
   </head>
   <body>
     <header class="match-header">
       <div class="header-container">
-        
+
         <!-- Brand / Logo Section -->
-        <div class="brand-section">
-          <a href="index.html" class="logo-link" aria-label="Duo Dating App & Website">
-            <!-- Logo Placeholder -->
-            <img src="images/DuoFavicon.jpg" width="32" height="32" alt="Duo Logo" title="Duo Dating App">
-          </a>
+        <a href="index.html" class="brand-section" aria-label="Duo home">
+          <img class="brand-logo" src="images/DuoFavicon.jpg" width="36" height="36" alt="" />
           <span class="brand-text">Duo</span>
-        </div>
+        </a>
+
+        <!-- Mobile menu toggle -->
+        <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
 
         <!-- Main Navigation Links -->
-        <nav class="nav-links">
-          
+        <nav class="nav-links" id="primary-nav" aria-label="Primary">
+
           <!-- Dropdown 1: US Dating -->
           <div class="nav-item has-dropdown">
-            <a href="#" class="nav-link">US Dating <span class="arrow">▾</span></a>
+            <a href="#" class="nav-link" aria-haspopup="true" aria-expanded="false">US Dating <span class="arrow" aria-hidden="true">▾</span></a>
             <div class="dropdown-menu">
               <div class="dropdown-grid">
                 <div class="dropdown-column">
@@ -50,10 +54,11 @@
 
           <!-- Dropdown 2: Singles Dating -->
           <div class="nav-item has-dropdown">
-            <a href="#" class="nav-link">Singles Dating <span class="arrow">▾</span></a>
+            <a href="#" class="nav-link" aria-haspopup="true" aria-expanded="false">Singles Dating <span class="arrow" aria-hidden="true">▾</span></a>
             <div class="dropdown-menu">
               <div class="dropdown-grid">
                 <div class="dropdown-column">
+                  <span class="dropdown-header">Who</span>
                   <a href="#" class="dropdown-item">Single Men</a>
                   <a href="#" class="dropdown-item">Single Women</a>
                   <a href="#" class="dropdown-item">Gay Singles</a>
@@ -61,6 +66,7 @@
                   <a href="#" class="dropdown-link-all">View All Singles →</a>
                 </div>
                 <div class="dropdown-column">
+                  <span class="dropdown-header">Communities</span>
                   <a href="#" class="dropdown-item">Christian Singles</a>
                   <a href="#" class="dropdown-item">Jewish Singles</a>
                   <a href="#" class="dropdown-item">Muslim Singles</a>
@@ -71,46 +77,76 @@
           </div>
 
           <!-- Standard Links -->
-          <a href="#" class="nav-link">Dating Advice</a>
-          <a href="#" class="nav-link">Free Dating</a>
+          <div class="nav-item"><a href="#" class="nav-link">Dating Advice</a></div>
+          <div class="nav-item"><a href="#" class="nav-link">Free Dating</a></div>
 
+          <!-- User Action / Sign In -->
+          <div class="action-section">
+            <a href="signin.html" class="sign-in-btn">Sign In</a>
+          </div>
         </nav>
-
-        <!-- User Action / Sign In -->
-        <div class="action-section">
-          <button type="button" class="sign-in-btn">Sign In</button>
-        </div>
 
       </div>
     </header>
 
-    <div class="duo-container">
-      <img class="bg-image" src="images/DuoFavicon.jpg" alt="Duo Dating Web App Logo"/>
-      <div class="text-content">
-        <h1>Duo</h1>
-        <h2>Time to find your perfect match</h2>
+    <main>
+      <!-- Hero -->
+      <section class="duo-container">
+        <img class="bg-image" src="images/DuoFavicon.jpg" alt="" aria-hidden="true" />
+        <div class="text-content">
+          <p class="eyebrow">Dating, made for two</p>
+          <h1>Duo</h1>
+          <h2>Time to find your perfect match</h2>
+          <div class="hero-actions">
+            <a href="#" class="btn btn-primary">Get Started — It's Free</a>
+            <a href="#how-it-works" class="btn btn-ghost">How It Works</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section class="section" id="how-it-works">
+        <div class="section-inner">
+          <h3 class="section-title">How Duo works</h3>
+          <p class="section-lead">Three simple steps from hello to first date.</p>
+
+          <ol class="steps">
+            <li class="step">
+              <span class="step-number">1</span>
+              <h4>Build your profile</h4>
+              <p>Share your photos, interests, and what you're looking for in a partner.</p>
+            </li>
+            <li class="step">
+              <span class="step-number">2</span>
+              <h4>Meet your matches</h4>
+              <p>We introduce you to people who share your values, near you or across the country.</p>
+            </li>
+            <li class="step">
+              <span class="step-number">3</span>
+              <h4>Start the conversation</h4>
+              <p>Break the ice with guided prompts and plan a first date you'll both enjoy.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Call to action -->
+      <section class="cta">
+        <div class="section-inner">
+          <h3>Your duo is out there.</h3>
+          <p>Join thousands of singles finding meaningful connections.</p>
+          <a href="#" class="btn btn-light">Create Your Profile</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="section-inner footer-inner">
+        <span class="footer-brand">
+          <img src="images/DuoFavicon.jpg" width="24" height="24" alt="" /> Duo
+        </span>
+        <p>&copy; <span id="year">2026</span> Duo. All rights reserved.</p>
       </div>
-    </div>
-    
-    <!-- 4 heading levels: -->
-    <h3>My subheading</h3>
-    <h4>My sub-subheading</h4>
-    <p>This is a single paragraph</p>
-
-    <p>At Mozilla, we're a global community of</p>
-
-        <ul>
-        <li>technologists</li>
-        <li>thinkers</li>
-        <li>builders</li>
-        </ul>
-
-    <p>working together…</p>
-
-
-    <a href="https://www.mozilla.org/en-US/about/manifesto/">
-        Mozilla Manifesto
-    </a>
+    </footer>
   </body>
 </html>
-
