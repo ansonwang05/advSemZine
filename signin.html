@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Sign in to Duo." />
+    <title>Sign In · Duo</title>
+    <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/signin.js" defer></script>
+  </head>
+  <body class="auth-page">
+    <header class="match-header">
+      <div class="header-container">
+        <a href="index.html" class="brand-section" aria-label="Duo home">
+          <img class="brand-logo" src="images/DuoFavicon.jpg" width="36" height="36" alt="" />
+          <span class="brand-text">Duo</span>
+        </a>
+        <a href="index.html" class="back-link">← Back to home</a>
+      </div>
+    </header>
+
+    <main class="auth-main">
+      <div class="auth-card">
+
+        <!-- Brand panel -->
+        <aside class="auth-brand">
+          <img src="images/DuoFavicon.jpg" class="auth-brand-logo" width="96" height="96" alt="" />
+          <h2>Welcome back</h2>
+          <p>Your matches have been waiting. Sign in to pick up the conversation.</p>
+        </aside>
+
+        <!-- Form panel -->
+        <section class="auth-form-panel">
+          <h1>Sign in to Duo</h1>
+          <p class="auth-sub">New here? <a href="#">Create an account</a></p>
+
+          <form class="auth-form" id="signin-form" novalidate>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              <p class="field-error" id="email-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="password">Password</label>
+                <a href="#" class="forgot-link">Forgot password?</a>
+              </div>
+              <div class="password-wrap">
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required />
+                <button type="button" class="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
+              </div>
+              <p class="field-error" id="password-error" aria-live="polite"></p>
+            </div>
+
+            <label class="checkbox">
+              <input type="checkbox" name="remember" />
+              <span>Keep me signed in</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+
+            <p class="form-status" id="form-status" role="status"></p>
+          </form>
+        </section>
+
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="section-inner footer-inner">
+        <span class="footer-brand">
+          <img src="images/DuoFavicon.jpg" width="24" height="24" alt="" /> Duo
+        </span>
+        <p>&copy; 2026 Duo. All rights reserved.</p>
+      </div>
+    </footer>
+  </body>
+</html>
