@@ -1,6 +1,6 @@
 // Shared behavior for the sign-in and sign-up forms:
 // show/hide password buttons and client-side validation.
-// There is no backend yet, so a valid submit just shows a status message.
+// There is no backend yet, so a valid submit saves the details locally and opens the app.
 
 document.querySelectorAll(".toggle-password").forEach((toggle) => {
   const input = document.getElementById(toggle.getAttribute("aria-controls"));
@@ -82,7 +82,18 @@ document.querySelectorAll(".auth-form").forEach((form) => {
       status.textContent = "";
       invalid[0].focus();
     } else {
+      // Demo only: no server yet, so remember the profile details locally
+      // (never the password) and go straight into the app.
+      const data = Object.fromEntries(new FormData(form));
+      delete data.password;
+      delete data.confirmPassword;
+      delete data.terms;
+      delete data.remember;
+      const saved = JSON.parse(localStorage.getItem("duo-user") || "{}");
+      localStorage.setItem("duo-user", JSON.stringify({ ...saved, ...data }));
+
       status.textContent = form.dataset.success;
+      setTimeout(() => (location.href = "discover.html"), 600);
     }
   });
 });
