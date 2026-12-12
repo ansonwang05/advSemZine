@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profile · Duo</title>
+    <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script src="js/app-data.js" defer></script>
+    <script src="js/profile.js" defer></script>
+  </head>
+  <body class="app-page">
+    <header class="match-header">
+      <div class="header-container">
+        <a href="discover.html" class="brand-section" aria-label="Duo">
+          <img class="brand-logo" src="images/DuoFavicon.jpg" width="36" height="36" alt="" />
+          <span class="brand-text">Duo</span>
+        </a>
+        <nav class="app-nav" aria-label="App">
+          <a href="discover.html" class="app-nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Discover</span>
+          </a>
+          <a href="messages.html" class="app-nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Messages</span>
+          </a>
+          <a href="profile.html" class="app-nav-link" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Profile</span>
+          </a>
+        </nav>
+        <div class="app-user">
+          <span data-user-avatar></span>
+          <a href="index.html" class="sign-out-link">Sign out</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main profile">
+      <h1 class="app-title">Your profile</h1>
+      <p class="app-subtitle">This is how other people see you on Duo.</p>
+
+      <div class="profile-layout">
+        <div class="profile-preview" id="profile-preview" aria-live="polite"></div>
+
+        <form class="profile-form auth-form" id="profile-form">
+          <div class="field-grid">
+            <div class="field">
+              <label for="firstName">First name</label>
+              <input id="firstName" name="firstName" type="text" autocomplete="given-name" />
+            </div>
+            <div class="field">
+              <label for="birthdate">Date of birth</label>
+              <input id="birthdate" name="birthdate" type="date" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="city">City</label>
+              <input id="city" name="city" type="text" placeholder="e.g. Chicago, IL" />
+            </div>
+            <div class="field">
+              <label for="job">Job</label>
+              <input id="job" name="job" type="text" placeholder="e.g. Teacher" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="gender">I am a</label>
+              <select id="gender" name="gender">
+                <option value="">Select</option>
+                <option>Man</option>
+                <option>Woman</option>
+                <option>Non-binary</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="seeking">Looking for</label>
+              <select id="seeking" name="seeking">
+                <option value="">Select</option>
+                <option>Men</option>
+                <option>Women</option>
+                <option>Everyone</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bio">About me</label>
+            <textarea id="bio" name="bio" rows="4" maxlength="300" placeholder="A few sentences about you"></textarea>
+            <p class="field-hint"><span id="bio-count">0</span>/300</p>
+          </div>
+
+          <div class="field">
+            <label for="interests">Interests</label>
+            <input id="interests" name="interests" type="text" placeholder="Hiking, Coffee, Board games" />
+            <p class="field-hint">Separate with commas.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Save profile</button>
+          <p class="form-status" id="save-status" role="status"></p>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

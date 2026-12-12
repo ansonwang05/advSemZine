@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Discover · Duo</title>
+    <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script src="js/app-data.js" defer></script>
+    <script src="js/discover.js" defer></script>
+  </head>
+  <body class="app-page">
+    <header class="match-header">
+      <div class="header-container">
+        <a href="discover.html" class="brand-section" aria-label="Duo">
+          <img class="brand-logo" src="images/DuoFavicon.jpg" width="36" height="36" alt="" />
+          <span class="brand-text">Duo</span>
+        </a>
+        <nav class="app-nav" aria-label="App">
+          <a href="discover.html" class="app-nav-link" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Discover</span>
+          </a>
+          <a href="messages.html" class="app-nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Messages</span>
+          </a>
+          <a href="profile.html" class="app-nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Profile</span>
+          </a>
+        </nav>
+        <div class="app-user">
+          <span data-user-avatar></span>
+          <a href="index.html" class="sign-out-link">Sign out</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main discover">
+      <div class="discover-intro">
+        <h1 class="app-title" id="greeting">Discover</h1>
+        <p class="app-subtitle" id="remaining"></p>
+      </div>
+
+      <div class="card-stage" id="card-stage" aria-live="polite"></div>
+
+      <div class="discover-actions" id="discover-actions">
+        <button type="button" class="action-btn pass" id="pass-btn" aria-label="Pass">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <button type="button" class="action-btn like" id="like-btn" aria-label="Like">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+      </div>
+      <p class="keyboard-hint">Tip: use ← and → on your keyboard</p>
+    </main>
+
+    <!-- "It's a match!" popup -->
+    <dialog class="match-dialog" id="match-dialog" aria-labelledby="match-title">
+      <div class="match-avatars" id="match-avatars"></div>
+      <h2 id="match-title">It's a match!</h2>
+      <p id="match-text"></p>
+      <div class="match-actions">
+        <a href="messages.html" class="btn btn-primary" id="match-message">Send a message</a>
+        <button type="button" class="btn btn-ghost" id="match-close">Keep browsing</button>
+      </div>
+    </dialog>
+  </body>
+</html>
