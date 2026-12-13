@@ -67,5 +67,11 @@ All requests and responses are JSON. Everything except sign up / sign in needs y
 | POST | `/api/swipe` | Like or pass `{targetId, liked}`; says if it's a match |
 | GET | `/api/matches` | Your matches with their latest message |
 | GET / POST | `/api/messages/<id>` | Read / send messages with a match |
+| GET | `/api/links` | Free AI messages left, links balance, and the packs on offer |
+| POST | `/api/links/buy` | Add a pack of links (`{"pack": "small"}`); they're pretend, so nothing is charged |
 
 Demo profiles can't sign in and are labeled "Demo" in the app. Some of them like everyone back, so you can try matching and messaging on your own. Two real accounts match when they like each other.
+
+## Links (messaging limit for AI profiles)
+
+Each user gets **5 free messages to AI profiles in any 24 hours**. After that, every message costs **1 link**, a pretend currency users top up from the "Get links" button in a chat. Messages between real people are always free and unlimited, and so are demo profiles while AI replies are turned off. Change the numbers at the top of `app.py`: `FREE_BOT_MESSAGES`, `LINKS_PER_MESSAGE` and `LINK_PACKS`.
