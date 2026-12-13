@@ -96,7 +96,12 @@ document.querySelectorAll(".auth-form").forEach((form) => {
     status.textContent = form.dataset.success;
 
     try {
-      await api(form.dataset.endpoint, { method: "POST", body: data });
+      const result = await api(form.dataset.endpoint, { method: "POST", body: data });
+      if (result.restored) {
+        // Signed in during the 30 days after deleting: the account is back.
+        status.textContent = "Welcome back! Your account has been restored.";
+        await new Promise((resolve) => setTimeout(resolve, 1800));
+      }
       location.href = "discover.html";
     } catch (error) {
       submit.disabled = false;
