@@ -81,6 +81,29 @@ Each user gets **5 free messages to AI profiles in any 24 hours**. After that, e
 
 Users can delete their account at the bottom of the Profile page. They see what they'd lose, then confirm with their password and by typing DELETE. The account is hidden and signed out right away, and signing in within 30 days restores everything. After that, the account and its matches and messages are removed for good the next time the app starts or someone deletes an account. Change the grace period with `DELETION_GRACE_DAYS` in `app.py`.
 
+## Running everything in Docker (deployment)
+
+The `Dockerfile` builds one image with the backend and the frontend. FastAPI serves the pages in `public/`, so they don't need a separate server. `compose.yaml` runs it next to the database:
+
+```bash
+docker compose --profile app up -d --build    # build and start the database + app
+```
+
+Then open http://localhost:8000. Without `--profile app`, `docker compose up -d` still starts only the database, for running `python app.py` yourself while developing.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose --profile app up -d --build` | Rebuild after code changes and restart |
+| `docker compose --profile app logs -f app` | Follow the app's logs |
+| `docker compose --profile app down` | Stop everything (data is kept) |
+| `docker compose --profile app run --rm app python app.py reset-db` | Wipe and recreate the tables |
+
+Settings come from `.env` when the container starts and are never copied into the image. Inside Docker the app reaches the database at `db:5432`, and compose sets `DATABASE_URL` for that automatically. When deploying for real:
+
+- Serve the site over **https** (most hosts do this for you) and set `SESSION_COOKIE_SECURE=1`.
+- The app only listens on this computer (`127.0.0.1`). To let other computers reach it, change the `ports` line in `compose.yaml` to `"${APP_PORT:-8000}:8000"`, or put a reverse proxy in front.
+- Hosts that run a single container (Render, Fly.io, Railway) can build the `Dockerfile` directly. Give them a PostgreSQL database and set `DATABASE_URL`, `SECRET_KEY` and the `CHATBOT_*` variables in their dashboard.
+
 ## Tests
 
 The tests are in `tests/` and use [pytest](https://docs.pytest.org/). They run against a separate `duo_test` database in the same Docker container. It's created automatically and wiped before every test, so your real data is never touched. The AI chatbot is always faked, so tests never use your API key.
