@@ -63,6 +63,7 @@ All requests and responses are JSON. Everything except sign up / sign in needs y
 | POST | `/api/signin` | Sign in |
 | POST | `/api/signout` | Sign out |
 | GET / PUT | `/api/me` | Read / update your profile |
+| POST | `/api/me/delete` | Delete your account (`{"password": ..., "confirm": "DELETE"}`); restorable by signing in for 30 days |
 | GET | `/api/discover` | People you haven't liked or passed on |
 | POST | `/api/swipe` | Like or pass `{targetId, liked}`; says if it's a match |
 | GET | `/api/matches` | Your matches with their latest message |
@@ -75,3 +76,7 @@ Demo profiles can't sign in and are labeled "Demo" in the app. Some of them like
 ## Links (messaging limit for AI profiles)
 
 Each user gets **5 free messages to AI profiles in any 24 hours**. After that, every message costs **1 link**, a pretend currency users top up from the "Get links" button in a chat. Messages between real people are always free and unlimited, and so are demo profiles while AI replies are turned off. Change the numbers at the top of `app.py`: `FREE_BOT_MESSAGES`, `LINKS_PER_MESSAGE` and `LINK_PACKS`.
+
+## Deleting an account
+
+Users can delete their account at the bottom of the Profile page. They see what they'd lose, then confirm with their password and by typing DELETE. The account is hidden and signed out right away, and signing in within 30 days restores everything. After that, the account and its matches and messages are removed for good the next time the app starts or someone deletes an account. Change the grace period with `DELETION_GRACE_DAYS` in `app.py`.
