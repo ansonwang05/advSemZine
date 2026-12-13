@@ -25,7 +25,7 @@ def enabled():
 def system_prompt(persona, partner_name):
     interests = ", ".join(persona["interests"]) or "not listed"
     return (
-        f"You are playing {persona['name']} a dating app. "
+        f"You are playing {persona['name']} on dating app. "
         f"{persona['name']} is {persona['age']}, works as {persona['job'] or 'something they keep vague'}, "
         f"lives in {persona['city'] or 'an undisclosed city'}. Their bio: \"{persona['bio']}\". "
         f"Interests: {interests}.\n\n"
