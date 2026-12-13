@@ -80,3 +80,38 @@ Each user gets **5 free messages to AI profiles in any 24 hours**. After that, e
 ## Deleting an account
 
 Users can delete their account at the bottom of the Profile page. They see what they'd lose, then confirm with their password and by typing DELETE. The account is hidden and signed out right away, and signing in within 30 days restores everything. After that, the account and its matches and messages are removed for good the next time the app starts or someone deletes an account. Change the grace period with `DELETION_GRACE_DAYS` in `app.py`.
+
+## Tests
+
+The tests are in `tests/` and use [pytest](https://docs.pytest.org/). They run against a separate `duo_test` database in the same Docker container. It's created automatically and wiped before every test, so your real data is never touched. The AI chatbot is always faked, so tests never use your API key.
+
+```bash
+docker compose up -d                      # the database must be running
+pip install -r requirements-dev.txt       # once, installs pytest
+python -m pytest                          # run everything
+python -m pytest tests/test_links.py      # one file
+python -m pytest -k free_messages         # tests whose name contains "free_messages"
+```
+
+### Writing a test
+
+Add a function whose name starts with `test_` to a file in `tests/` whose name starts with `test_`. Ask for helpers by naming them as arguments. They're defined in `tests/conftest.py`:
+
+| Fixture | What it gives you |
+| --- | --- |
+| `make_user` | `alex = make_user("Alex")` signs up a user and returns their client; `alex.user` is their profile |
+| `anon` | A signed-out client (doesn't follow redirects) |
+| `ai_on` | Turns AI replies on with a fake chatbot; returns the list of calls it got |
+| `db` | A direct database connection, e.g. to change timestamps |
+
+`conftest.py` also has small helpers you can import: `match_with_demo(client, "Maya")`, `match_users(a, b)`, `demo_profile(client, "Priya")` and `send(client, other_id, "text")`.
+
+```python
+from conftest import match_with_demo, send
+
+def test_long_messages_are_cut_to_500_characters(make_user):
+    alex = make_user("Alex")
+    maya = match_with_demo(alex)
+    send(alex, maya["id"], "x" * 600)
+    assert len(alex.get(f"/api/messages/{maya['id']}").json()["messages"][-1]["text"]) == 500
+```
