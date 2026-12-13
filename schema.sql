@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   is_sample     BOOLEAN     NOT NULL DEFAULT FALSE,
   likes_back    BOOLEAN     NOT NULL DEFAULT FALSE, -- sample profiles that like anyone who likes them
   links         INTEGER     NOT NULL DEFAULT 0 CHECK (links >= 0), -- pretend currency for messaging AI profiles
+  deleted_at    TIMESTAMPTZ,                       -- set when the user deletes their account; removed for good 30 days later
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -44,3 +45,4 @@ CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, recipient_i
 -- Adds the newer columns to databases created before they existed.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS links INTEGER NOT NULL DEFAULT 0 CHECK (links >= 0);
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS cost INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
