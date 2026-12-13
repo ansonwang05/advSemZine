@@ -1,6 +1,6 @@
 // Shared behavior for the sign-in and sign-up forms:
 // show/hide password buttons and client-side validation.
-// There is no backend yet, so a valid submit saves the details locally and opens the app.
+// A valid submit is sent to the Python backend (see app.py), then opens the app.
 
 document.querySelectorAll(".toggle-password").forEach((toggle) => {
   const input = document.getElementById(toggle.getAttribute("aria-controls"));
@@ -75,25 +75,49 @@ document.querySelectorAll(".auth-form").forEach((form) => {
     });
   });
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const invalid = fields.filter((input) => !validate(input));
     if (invalid.length) {
       status.textContent = "";
       invalid[0].focus();
-    } else {
-      // Demo only: no server yet, so remember the profile details locally
-      // (never the password) and go straight into the app.
-      const data = Object.fromEntries(new FormData(form));
-      delete data.password;
-      delete data.confirmPassword;
-      delete data.terms;
-      delete data.remember;
-      const saved = JSON.parse(localStorage.getItem("duo-user") || "{}");
-      localStorage.setItem("duo-user", JSON.stringify({ ...saved, ...data }));
+      return;
+    }
 
-      status.textContent = form.dataset.success;
-      setTimeout(() => (location.href = "discover.html"), 600);
+    // Send everything except the confirm-password and terms boxes to the server.
+    const data = Object.fromEntries(new FormData(form));
+    delete data.confirmPassword;
+    delete data.terms;
+    data.remember = data.remember === "on";
+
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    status.classList.remove("error");
+    status.textContent = form.dataset.success;
+
+    try {
+      await api(form.dataset.endpoint, { method: "POST", body: data });
+      location.href = "discover.html";
+    } catch (error) {
+      submit.disabled = false;
+      status.textContent = "";
+      const fieldErrors = error.data?.errors;
+      if (fieldErrors) {
+        // Show each server error under its field, e.g. "email already exists".
+        let first = null;
+        for (const [name, message] of Object.entries(fieldErrors)) {
+          const input = form.elements[name];
+          const slot = input && document.getElementById(`${input.id}-error`);
+          if (!slot) continue;
+          slot.textContent = message;
+          input.setAttribute("aria-invalid", "true");
+          first ??= input;
+        }
+        first?.focus();
+      } else {
+        status.classList.add("error");
+        status.textContent = error.message;
+      }
     }
   });
 });

@@ -937,3 +937,7 @@ button:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+.form-status.error {
+  color: #c2334b;
+}

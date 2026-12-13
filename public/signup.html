@@ -7,6 +7,7 @@
     <title>Create Account · Duo</title>
     <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
     <link rel="stylesheet" href="css/style.css" />
+    <script src="js/api.js" defer></script>
     <script src="js/auth.js" defer></script>
   </head>
   <body class="auth-page">
@@ -40,7 +41,7 @@
           <h1>Create your account</h1>
           <p class="auth-sub">Already have an account? <a href="signin.html">Sign in</a></p>
 
-          <form class="auth-form" novalidate data-success="Creating your account…">
+          <form class="auth-form" novalidate data-endpoint="/api/signup" data-success="Creating your account…">
             <div class="field">
               <label for="first-name">First name</label>
               <input id="first-name" name="firstName" type="text" autocomplete="given-name" placeholder="Your first name" required />
