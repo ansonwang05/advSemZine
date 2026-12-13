@@ -41,13 +41,6 @@ PostgreSQL 17 runs in a Docker container defined in `compose.yaml`. Its data is 
 
 It only accepts connections from this computer. The app connects using `DATABASE_URL` in `.env`.
 
-## AI replies (optional)
-
-Demo profiles can answer messages using an LLM through any OpenAI-compatible API: OpenRouter by default, or Gemini.
-Put your key in `.env` as `CHATBOT_API_KEY` (see `.env.example` for the model and Gemini settings) and restart.
-Without a key, demo profiles just don't reply. The code is in `chatbot.py`; replies are generated in the
-background after a message is sent, and the chat page shows "typing…" until they arrive.
-
 ## How it's organized
 
 | Path | What it is |
