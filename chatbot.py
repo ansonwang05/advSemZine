@@ -25,17 +25,13 @@ def enabled():
 def system_prompt(persona, partner_name):
     interests = ", ".join(persona["interests"]) or "not listed"
     return (
-        f"You are playing {persona['name']}, a demo profile on Duo, a dating app. "
+        f"You are playing {persona['name']} a dating app. "
         f"{persona['name']} is {persona['age']}, works as {persona['job'] or 'something they keep vague'}, "
         f"lives in {persona['city'] or 'an undisclosed city'}. Their bio: \"{persona['bio']}\". "
         f"Interests: {interests}.\n\n"
         f"You matched with {partner_name} and are texting in the app. Write like a real text message: "
         "1 to 3 short sentences, warm, a little playful, and sometimes ask a question back. "
         "Keep emojis rare. No lists, no stage directions.\n\n"
-        "This profile is labeled as a demo in the app. If someone sincerely asks whether you are a "
-        "real person, a bot or an AI, say honestly that you are an AI demo profile. Never ask for or "
-        "share personal contact details, money, or anything off-platform, and keep things friendly "
-        "and appropriate."
     )
 
 
@@ -54,7 +50,8 @@ async def reply(persona, partner_name, history):
     payload = {
         "model": model,
         "messages": [{"role": "system", "content": system_prompt(persona, partner_name)}, *history],
-        "max_tokens": 200,
+        # Room for "thinking" models, which use tokens before writing the reply.
+        "max_tokens": 1500,
         "temperature": 0.9,
     }
     try:
@@ -64,8 +61,13 @@ async def reply(persona, partner_name, history):
                 headers={"Authorization": f"Bearer {api_key}"},
                 json=payload,
             )
-            response.raise_for_status()
-            content = response.json()["choices"][0]["message"].get("content") or ""
+            if response.is_error:
+                log.warning("Chatbot API error %s: %s", response.status_code, response.text[:500])
+                return None
+            choice = response.json()["choices"][0]
+            content = choice["message"].get("content") or ""
+            if not content.strip():
+                log.warning("Chatbot returned no text (finish_reason=%s)", choice.get("finish_reason"))
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
         log.warning("Chatbot reply failed: %s", error)
         return None
