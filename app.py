@@ -261,6 +261,15 @@ async def lifespan(_app):
 app = FastAPI(title="Duo API", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def always_check_for_updates(request: Request, call_next):
+    # Browsers otherwise reuse old copies of the HTML, CSS and JS for a while after they change.
+    # "no-cache" makes them ask first; unchanged files come back as a tiny "304 Not Modified".
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_error(_request, exc):
     return JSONResponse({"error": exc.detail}, status_code=exc.status_code, headers=exc.headers)
