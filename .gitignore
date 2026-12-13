@@ -5,5 +5,5 @@
 __pycache__/
 *.pyc
 
-# Database (lives in instance/duo.db)
+# Old SQLite database from before the move to PostgreSQL
 instance/
