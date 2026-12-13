@@ -925,3 +925,93 @@ svg {
 .links-dialog .links-note {
   font-size: 0.78rem;
 }
+
+/* ============================================
+   Delete account
+   ============================================ */
+.profile-side {
+  display: grid;
+  gap: 24px;
+}
+
+.account-section {
+  padding: 24px 32px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(31, 36, 48, 0.08);
+}
+
+.account-section h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.account-section p {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.btn-danger-outline {
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #c2334b;
+  background: #fff;
+  border: 1px solid rgba(194, 51, 75, 0.35);
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.btn-danger-outline:hover {
+  background: rgba(194, 51, 75, 0.06);
+}
+
+.delete-dialog {
+  text-align: left;
+}
+
+.delete-dialog .links-icon,
+.delete-dialog h2 {
+  text-align: center;
+}
+
+.delete-dialog p {
+  margin-bottom: 16px;
+}
+
+.delete-dialog .match-actions {
+  margin-top: 24px;
+}
+
+.delete-dialog .field {
+  margin-bottom: 14px;
+}
+
+.btn-danger {
+  color: #fff;
+  background: #c2334b;
+}
+
+.btn-danger:hover {
+  background: #a82840;
+}
+
+@media (max-width: 700px) {
+  .account-section {
+    padding: 20px;
+  }
+}
+
+.delete-step[hidden] {
+  display: none;
+}
+
+.delete-dialog .match-actions .btn {
+  text-align: center;
+}
+
+.delete-dialog .field-error {
+  color: #c2334b;
+}
