@@ -6,7 +6,7 @@ import re
 import secrets
 import sys
 from contextlib import asynccontextmanager
-from datetime import date, timezone
+from datetime import date, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -51,6 +51,12 @@ GENDERS = {"Man", "Woman", "Non-binary"}
 SEEKING = {"Men", "Women", "Everyone"}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_AGE = 18
+
+# Messaging AI profiles: a few free messages a day, then each one costs "links",
+# a pretend currency. Nothing here involves real money.
+FREE_BOT_MESSAGES = 5      # free messages to AI profiles in any 24 hours
+LINKS_PER_MESSAGE = 1      # cost of each message after that
+LINK_PACKS = {"small": 10, "medium": 30, "large": 100}  # what "Get links" adds
 
 
 # ---------------------------------------------------------------- database
@@ -201,6 +207,7 @@ def own_profile(row):
         "gender": row["gender"],
         "seeking": row["seeking"],
         "birthdate": row["birthdate"].isoformat(),
+        "links": row["links"],
     }
 
 
@@ -300,6 +307,10 @@ class SwipeIn(BaseModel):
 
 class MessageIn(BaseModel):
     text: str = ""
+
+
+class BuyLinksIn(BaseModel):
+    pack: str
 
 
 # ---------------------------------------------------------------- pages
@@ -480,6 +491,35 @@ def matches(user: User, db: Db):
     ]
 
 
+def charges_links(profile_row):
+    """Messages cost links only when they go to an AI profile."""
+    return profile_row["is_sample"] and chatbot.enabled()
+
+
+def bot_allowance(db, user_id):
+    """How many free AI messages the user has left, and their links balance.
+
+    Only free messages count toward the limit. Each one frees up again 24 hours after it was sent.
+    """
+    used = db.execute(
+        """SELECT COUNT(*) AS n, MIN(m.created_at) AS oldest
+           FROM messages m JOIN users u ON u.id = m.recipient_id
+           WHERE m.sender_id = %s AND u.is_sample AND m.cost = 0
+             AND m.created_at > now() - interval '24 hours'""",
+        (user_id,),
+    ).fetchone()
+    links = db.execute("SELECT links FROM users WHERE id = %s", (user_id,)).fetchone()["links"]
+    free_left = max(0, FREE_BOT_MESSAGES - used["n"])
+    return {
+        "links": links,
+        "freeLeft": free_left,
+        "freeLimit": FREE_BOT_MESSAGES,
+        "cost": LINKS_PER_MESSAGE,
+        # When the next free message becomes available (only once they're all used).
+        "moreFreeAt": iso(used["oldest"] + timedelta(hours=24)) if free_left == 0 and used["oldest"] else None,
+    }
+
+
 def message_json(row, me):
     return {"id": row["id"], "text": row["body"], "mine": row["sender_id"] == me, "sentAt": iso(row["created_at"])}
 
@@ -490,6 +530,7 @@ def get_messages(other_id: int, user: User, db: Db):
     return {
         "profile": public_profile(other),
         "messages": [message_json(r, user["id"]) for r in thread_rows(db, user["id"], other_id)],
+        "allowance": bot_allowance(db, user["id"]) if charges_links(other) else None,
     }
 
 
@@ -500,17 +541,54 @@ def send_message(other_id: int, body: MessageIn, user: User, db: Db, background:
     if not text:
         raise HTTPException(400, "Message can't be empty.")
 
+    cost = 0
+    if charges_links(other):
+        # Lock the user's row so two quick messages can't both use the last free message or link.
+        db.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (user["id"],))
+        allowance = bot_allowance(db, user["id"])
+        if allowance["freeLeft"] == 0:
+            if allowance["links"] < LINKS_PER_MESSAGE:
+                db.rollback()
+                return JSONResponse(
+                    {"error": "You're out of free messages. Get more links to keep chatting.",
+                     "needLinks": True, "allowance": allowance},
+                    status_code=402,
+                )
+            cost = LINKS_PER_MESSAGE
+            db.execute("UPDATE users SET links = links - %s WHERE id = %s", (cost, user["id"]))
+
     row = db.execute(
-        "INSERT INTO messages (sender_id, recipient_id, body) VALUES (%s, %s, %s) RETURNING *",
-        (user["id"], other_id, text),
+        "INSERT INTO messages (sender_id, recipient_id, body, cost) VALUES (%s, %s, %s, %s) RETURNING *",
+        (user["id"], other_id, text, cost),
     ).fetchone()
     db.commit()
 
     # Demo profiles answer with AI, after the response is sent so the user isn't kept waiting.
-    if other["is_sample"] and chatbot.enabled():
+    if charges_links(other):
         background.add_task(reply_as_demo, demo_id=other_id, user_id=user["id"])
 
-    return message_json(row, user["id"])
+    return {
+        "message": message_json(row, user["id"]),
+        "allowance": bot_allowance(db, user["id"]) if charges_links(other) else None,
+    }
+
+
+# ---------------------------------------------------------------- links (pretend currency)
+
+@app.get("/api/links")
+def get_links(user: User, db: Db):
+    return {**bot_allowance(db, user["id"]), "packs": [{"id": k, "links": v} for k, v in LINK_PACKS.items()]}
+
+
+@app.post("/api/links/buy")
+def buy_links(body: BuyLinksIn, user: User, db: Db):
+    """Adds a pack of links. They're pretend, so there's no payment step."""
+    amount = LINK_PACKS.get(body.pack)
+    if amount is None:
+        raise HTTPException(400, "Unknown pack.")
+    db.execute("UPDATE users SET links = links + %s WHERE id = %s", (amount, user["id"]))
+    db.commit()
+    return bot_allowance(db, user["id"])
 
 
 def load_demo_chat(demo_id, user_id):
