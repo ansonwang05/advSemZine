@@ -1,14 +1,12 @@
 import hashlib
 import hmac
-import json
 import os
 import random
 import re
 import secrets
-import sqlite3
 import sys
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -20,16 +18,24 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from itsdangerous import BadSignature, URLSafeTimedSerializer
+from psycopg.errors import UniqueViolation
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+import psycopg
 
 import chatbot
 from seed import SAMPLE_PROFILES
 
 BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
-DATABASE = Path(os.environ.get("DATABASE_PATH") or BASE_DIR / "instance" / "duo.db")
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    sys.exit("DATABASE_URL isn't set in .env. See README.md for starting PostgreSQL with Docker.")
 
 SECRET_KEY = os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
@@ -49,47 +55,37 @@ MIN_AGE = 18
 
 # ---------------------------------------------------------------- database
 
-def connect():
-    db = sqlite3.connect(DATABASE, check_same_thread=False)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
+# A pool keeps a few connections to PostgreSQL open and lends one to each request.
+# It's created when the app starts (see lifespan). Rows come back as dicts, e.g. row["first_name"].
+pool: ConnectionPool | None = None
 
 
 def get_db():
-    """One database connection per request."""
-    db = connect()
-    try:
+    """One database connection per request: committed if the request succeeds, rolled back if it fails."""
+    with pool.connection() as db:
         yield db
-    finally:
-        db.close()
 
 
-Db = Annotated[sqlite3.Connection, Depends(get_db)]
+Db = Annotated[psycopg.Connection, Depends(get_db)]
 
 
 def init_db(reset=False):
     """Create the tables, and add the sample profiles to a new database."""
-    DATABASE.parent.mkdir(parents=True, exist_ok=True)
-    db = connect()
-    try:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as db:
         if reset:
-            db.executescript("DROP TABLE IF EXISTS messages; DROP TABLE IF EXISTS swipes; DROP TABLE IF EXISTS users;")
-        db.executescript((BASE_DIR / "schema.sql").read_text())
+            db.execute("DROP TABLE IF EXISTS messages, swipes, users CASCADE")
+        db.execute((BASE_DIR / "schema.sql").read_text())
 
-        if not db.execute("SELECT 1 FROM users WHERE is_sample = 1 LIMIT 1").fetchone():
+        if not db.execute("SELECT 1 FROM users WHERE is_sample LIMIT 1").fetchone():
             today = date.today()
             for p in SAMPLE_PROFILES:
                 db.execute(
                     """INSERT INTO users (email, first_name, birthdate, city, job, bio, interests,
                                           color_a, color_b, is_sample, likes_back)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)""",
-                    (f"{p['name'].lower()}@sample.invalid", p["name"], date(today.year - p["age"], 1, 1).isoformat(),
-                     p["city"], p["job"], p["bio"], json.dumps(p["interests"]), *p["colors"], int(p["likes_back"])),
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s)""",
+                    (f"{p['name'].lower()}@sample.invalid", p["name"], date(today.year - p["age"], 1, 1),
+                     p["city"], p["job"], p["bio"], p["interests"], *p["colors"], p["likes_back"]),
                 )
-        db.commit()
-    finally:
-        db.close()
 
 
 # ---------------------------------------------------------------- passwords
@@ -142,24 +138,28 @@ def optional_user(request: Request, db: Db):
         user_id = signer.loads(token, max_age=SESSION_MAX_AGE)["uid"]
     except (BadSignature, KeyError, TypeError):
         return None
-    return db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return db.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
 
 
-def require_user(user: Annotated[sqlite3.Row | None, Depends(optional_user)]):
+def require_user(user: Annotated[dict | None, Depends(optional_user)]):
     if user is None:
         raise HTTPException(401, "Please sign in.")
     return user
 
 
-User = Annotated[sqlite3.Row, Depends(require_user)]
+User = Annotated[dict, Depends(require_user)]
 
 
 # ---------------------------------------------------------------- helpers
 
-def age_from(birthdate):
-    try:
-        born = date.fromisoformat(birthdate)
-    except (TypeError, ValueError):
+def age_from(born):
+    """Age in years from a date or a "YYYY-MM-DD" string; None if it isn't a valid date."""
+    if isinstance(born, str):
+        try:
+            born = date.fromisoformat(born)
+        except ValueError:
+            return None
+    if not isinstance(born, date):
         return None
     today = date.today()
     return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
@@ -185,7 +185,7 @@ def public_profile(row):
         "city": row["city"],
         "job": row["job"],
         "bio": row["bio"],
-        "interests": json.loads(row["interests"]),
+        "interests": list(row["interests"]),
         "colors": [row["color_a"], row["color_b"]],
         "isDemo": bool(row["is_sample"]),
         "aiReplies": bool(row["is_sample"]) and chatbot.enabled(),
@@ -200,8 +200,13 @@ def own_profile(row):
         "email": row["email"],
         "gender": row["gender"],
         "seeking": row["seeking"],
-        "birthdate": row["birthdate"],
+        "birthdate": row["birthdate"].isoformat(),
     }
+
+
+def iso(timestamp):
+    """A timestamp as "2026-12-13T01:33:06Z" (UTC, whole seconds), which every browser can read."""
+    return timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def field_errors(errors, status=400):
@@ -210,15 +215,15 @@ def field_errors(errors, status=400):
 
 def is_match(db, a, b):
     count = db.execute(
-        """SELECT COUNT(*) FROM swipes
-           WHERE liked = 1 AND ((user_id = ? AND target_id = ?) OR (user_id = ? AND target_id = ?))""",
+        """SELECT COUNT(*) AS n FROM swipes
+           WHERE liked AND ((user_id = %s AND target_id = %s) OR (user_id = %s AND target_id = %s))""",
         (a, b, b, a),
-    ).fetchone()[0]
+    ).fetchone()["n"]
     return count == 2
 
 
 def matched_profile_or_404(db, user, other_id):
-    other = db.execute("SELECT * FROM users WHERE id = ?", (other_id,)).fetchone()
+    other = db.execute("SELECT * FROM users WHERE id = %s", (other_id,)).fetchone()
     if other is None or not is_match(db, user["id"], other_id):
         raise HTTPException(404, "You can only message your matches.")
     return other
@@ -227,7 +232,7 @@ def matched_profile_or_404(db, user, other_id):
 def thread_rows(db, a, b, limit=None):
     rows = db.execute(
         """SELECT * FROM messages
-           WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)
+           WHERE (sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s)
            ORDER BY id""",
         (a, b, b, a),
     ).fetchall()
@@ -238,8 +243,12 @@ def thread_rows(db, a, b, limit=None):
 
 @asynccontextmanager
 async def lifespan(_app):
+    global pool
     init_db()
+    pool = ConnectionPool(DATABASE_URL, kwargs={"row_factory": dict_row}, min_size=1, max_size=10, open=True)
+    pool.wait()
     yield
+    pool.close()
 
 
 app = FastAPI(title="Duo API", lifespan=lifespan)
@@ -337,23 +346,25 @@ def signup(body: SignupIn, response: Response, db: Db):
         return field_errors(errors)
 
     try:
-        cursor = db.execute(
+        user_id = db.execute(
             """INSERT INTO users (email, password_hash, first_name, gender, seeking, birthdate, color_a, color_b)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+               RETURNING id""",
             (email, hash_password(body.password), first_name, body.gender, body.seeking, body.birthdate,
              *random.sample(AVATAR_COLORS, 2)),
-        )
+        ).fetchone()["id"]
         db.commit()
-    except sqlite3.IntegrityError:
+    except UniqueViolation:
+        db.rollback()
         return field_errors({"email": "An account with this email already exists."}, 409)
 
-    start_session(response, cursor.lastrowid, remember=True)
+    start_session(response, user_id, remember=True)
     return {"ok": True}
 
 
 @app.post("/api/signin")
 def signin(body: SigninIn, response: Response, db: Db):
-    user = db.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
+    user = db.execute("SELECT * FROM users WHERE lower(email) = %s", (body.email.strip().lower(),)).fetchone()
     if user is None or not user["password_hash"] or not verify_password(user["password_hash"], body.password):
         # Same message either way, so nobody can find out which emails have accounts.
         raise HTTPException(401, "Wrong email or password.")
@@ -390,15 +401,16 @@ def update_me(body: ProfileIn, user: User, db: Db):
         return field_errors(errors)
 
     interests = [i.strip()[:30] for i in body.interests if i.strip()][:10]
-    db.execute(
-        """UPDATE users SET first_name = ?, gender = ?, seeking = ?, birthdate = ?,
-                            city = ?, job = ?, bio = ?, interests = ?
-           WHERE id = ?""",
+    updated = db.execute(
+        """UPDATE users SET first_name = %s, gender = %s, seeking = %s, birthdate = %s,
+                            city = %s, job = %s, bio = %s, interests = %s
+           WHERE id = %s
+           RETURNING *""",
         (first_name, body.gender, body.seeking, body.birthdate, body.city.strip()[:80],
-         body.job.strip()[:80], body.bio.strip()[:300], json.dumps(interests), user["id"]),
-    )
+         body.job.strip()[:80], body.bio.strip()[:300], interests, user["id"]),
+    ).fetchone()
     db.commit()
-    return own_profile(db.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone())
+    return own_profile(updated)
 
 
 # ---------------------------------------------------------------- discover API
@@ -408,7 +420,7 @@ def discover(user: User, db: Db):
     """Everyone you haven't liked or passed on yet. Real people first, then sample profiles."""
     rows = db.execute(
         """SELECT * FROM users
-           WHERE id != ? AND id NOT IN (SELECT target_id FROM swipes WHERE user_id = ?)
+           WHERE id != %s AND id NOT IN (SELECT target_id FROM swipes WHERE user_id = %s)
            ORDER BY is_sample, created_at DESC
            LIMIT 50""",
         (user["id"], user["id"]),
@@ -418,17 +430,19 @@ def discover(user: User, db: Db):
 
 @app.post("/api/swipe")
 def swipe(body: SwipeIn, user: User, db: Db):
-    target = db.execute("SELECT * FROM users WHERE id = ?", (body.targetId,)).fetchone()
+    target = db.execute("SELECT * FROM users WHERE id = %s", (body.targetId,)).fetchone()
     if target is None or target["id"] == user["id"]:
         raise HTTPException(404, "That profile doesn't exist.")
 
     db.execute(
-        "INSERT OR REPLACE INTO swipes (user_id, target_id, liked) VALUES (?, ?, ?)",
-        (user["id"], target["id"], int(body.liked)),
+        """INSERT INTO swipes (user_id, target_id, liked) VALUES (%s, %s, %s)
+           ON CONFLICT (user_id, target_id) DO UPDATE SET liked = EXCLUDED.liked, created_at = now()""",
+        (user["id"], target["id"], body.liked),
     )
     if body.liked and target["likes_back"]:
         db.execute(
-            "INSERT OR IGNORE INTO swipes (user_id, target_id, liked) VALUES (?, ?, 1)",
+            """INSERT INTO swipes (user_id, target_id, liked) VALUES (%s, %s, TRUE)
+               ON CONFLICT (user_id, target_id) DO NOTHING""",
             (target["id"], user["id"]),
         )
     db.commit()
@@ -442,24 +456,24 @@ def matches(user: User, db: Db):
     """Everyone you've matched with, most recent activity first, with their last message."""
     me = user["id"]
     rows = db.execute(
-        """SELECT u.*, MAX(a.created_at, b.created_at) AS matched_at,
+        """SELECT u.*, GREATEST(a.created_at, b.created_at) AS matched_at,
                   m.body AS last_body, m.sender_id AS last_sender, m.created_at AS last_at
            FROM users u
-           JOIN swipes a ON a.user_id = :me AND a.target_id = u.id AND a.liked = 1
-           JOIN swipes b ON b.user_id = u.id AND b.target_id = :me AND b.liked = 1
+           JOIN swipes a ON a.user_id = %(me)s AND a.target_id = u.id AND a.liked
+           JOIN swipes b ON b.user_id = u.id AND b.target_id = %(me)s AND b.liked
            LEFT JOIN messages m ON m.id = (
                SELECT id FROM messages
-               WHERE (sender_id = :me AND recipient_id = u.id) OR (sender_id = u.id AND recipient_id = :me)
+               WHERE (sender_id = %(me)s AND recipient_id = u.id) OR (sender_id = u.id AND recipient_id = %(me)s)
                ORDER BY id DESC LIMIT 1)
-           ORDER BY COALESCE(m.created_at, matched_at) DESC""",
+           ORDER BY COALESCE(m.created_at, GREATEST(a.created_at, b.created_at)) DESC""",
         {"me": me},
     ).fetchall()
     return [
         {
             "profile": public_profile(r),
-            "matchedAt": r["matched_at"],
+            "matchedAt": iso(r["matched_at"]),
             "lastMessage": None if r["last_body"] is None else {
-                "text": r["last_body"], "mine": r["last_sender"] == me, "sentAt": r["last_at"],
+                "text": r["last_body"], "mine": r["last_sender"] == me, "sentAt": iso(r["last_at"]),
             },
         }
         for r in rows
@@ -467,7 +481,7 @@ def matches(user: User, db: Db):
 
 
 def message_json(row, me):
-    return {"id": row["id"], "text": row["body"], "mine": row["sender_id"] == me, "sentAt": row["created_at"]}
+    return {"id": row["id"], "text": row["body"], "mine": row["sender_id"] == me, "sentAt": iso(row["created_at"])}
 
 
 @app.get("/api/messages/{other_id}")
@@ -486,47 +500,50 @@ def send_message(other_id: int, body: MessageIn, user: User, db: Db, background:
     if not text:
         raise HTTPException(400, "Message can't be empty.")
 
-    cursor = db.execute(
-        "INSERT INTO messages (sender_id, recipient_id, body) VALUES (?, ?, ?)",
+    row = db.execute(
+        "INSERT INTO messages (sender_id, recipient_id, body) VALUES (%s, %s, %s) RETURNING *",
         (user["id"], other_id, text),
-    )
+    ).fetchone()
     db.commit()
 
     # Demo profiles answer with AI, after the response is sent so the user isn't kept waiting.
     if other["is_sample"] and chatbot.enabled():
         background.add_task(reply_as_demo, demo_id=other_id, user_id=user["id"])
 
-    row = db.execute("SELECT * FROM messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
     return message_json(row, user["id"])
 
 
-async def reply_as_demo(demo_id, user_id):
-    """Generate and save a demo profile's reply. The page picks it up on its next check."""
-    db = connect()
-    try:
-        demo = db.execute("SELECT * FROM users WHERE id = ?", (demo_id,)).fetchone()
-        user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+def load_demo_chat(demo_id, user_id):
+    with pool.connection() as db:
+        demo = db.execute("SELECT * FROM users WHERE id = %s", (demo_id,)).fetchone()
+        user = db.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
         history = [
             {"role": "assistant" if r["sender_id"] == demo_id else "user", "content": r["body"]}
             for r in thread_rows(db, user_id, demo_id, limit=20)
         ]
-    finally:
-        db.close()
+    return demo, user, history
 
-    text = await chatbot.reply(public_profile(demo), user["first_name"], history)
-    if not text:
-        return
 
-    db = connect()
-    try:
-        # If several messages were sent quickly, only answer once.
+def save_demo_reply(demo_id, user_id, text):
+    with pool.connection() as db:
+        # Lock the user's row so two replies can't be saved at the same time,
+        # then only answer if the demo profile hasn't already (several quick messages = one reply).
+        db.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (user_id,))
         last = thread_rows(db, user_id, demo_id, limit=1)
         if last and last[-1]["sender_id"] == demo_id:
             return
-        db.execute("INSERT INTO messages (sender_id, recipient_id, body) VALUES (?, ?, ?)", (demo_id, user_id, text))
-        db.commit()
-    finally:
-        db.close()
+        db.execute("INSERT INTO messages (sender_id, recipient_id, body) VALUES (%s, %s, %s)", (demo_id, user_id, text))
+
+
+async def reply_as_demo(demo_id, user_id):
+    """Generate and save a demo profile's reply. The page picks it up on its next check.
+
+    Database work runs in a thread so it never blocks the server while waiting on the AI.
+    """
+    demo, user, history = await run_in_threadpool(load_demo_chat, demo_id, user_id)
+    text = await chatbot.reply(public_profile(demo), user["first_name"], history)
+    if text:
+        await run_in_threadpool(save_demo_reply, demo_id, user_id, text)
 
 
 # Everything else (index.html, css/, js/, images/) comes straight from public/.
