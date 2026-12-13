@@ -448,6 +448,16 @@ def discover(user: User, db: Db):
     return [public_profile(r) for r in rows]
 
 
+@app.get("/api/featured")
+def featured(db: Db):
+    """A few demo profiles for the home page. Public, so signed-out visitors can see them.
+
+    Only ones that like everyone back, so liking them on Discover after signing up gives a match to chat with.
+    """
+    rows = db.execute("SELECT * FROM users WHERE is_sample AND likes_back ORDER BY id LIMIT 4").fetchall()
+    return [public_profile(r) for r in rows]
+
+
 @app.post("/api/swipe")
 def swipe(body: SwipeIn, user: User, db: Db):
     target = db.execute("SELECT * FROM users WHERE id = %s", (body.targetId,)).fetchone()
