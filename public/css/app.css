@@ -841,3 +841,177 @@ svg {
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-3px); }
 }
+
+/* ============================================
+   Links (pretend currency for messaging AI profiles)
+   ============================================ */
+.links-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.links-meter strong {
+  color: var(--ink);
+}
+
+.links-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--teal);
+  background: rgba(30, 122, 140, 0.08);
+  border: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.links-balance:hover {
+  background: rgba(30, 122, 140, 0.16);
+}
+
+.links-balance span {
+  font-weight: 500;
+}
+
+.links-icon {
+  font-size: 2.5rem;
+}
+
+.links-dialog p {
+  margin-bottom: 20px;
+}
+
+.links-packs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.links-pack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid #d5dce5;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.links-pack strong {
+  font-size: 1.3rem;
+  color: var(--teal);
+}
+
+.links-pack:hover {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(30, 122, 140, 0.12);
+}
+
+.links-dialog .links-note {
+  font-size: 0.78rem;
+}
+
+/* ============================================
+   Delete account
+   ============================================ */
+.profile-side {
+  display: grid;
+  gap: 24px;
+}
+
+.account-section {
+  padding: 24px 32px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(31, 36, 48, 0.08);
+}
+
+.account-section h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.account-section p {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.btn-danger-outline {
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #c2334b;
+  background: #fff;
+  border: 1px solid rgba(194, 51, 75, 0.35);
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.btn-danger-outline:hover {
+  background: rgba(194, 51, 75, 0.06);
+}
+
+.delete-dialog {
+  text-align: left;
+}
+
+.delete-dialog .links-icon,
+.delete-dialog h2 {
+  text-align: center;
+}
+
+.delete-dialog p {
+  margin-bottom: 16px;
+}
+
+.delete-dialog .match-actions {
+  margin-top: 24px;
+}
+
+.delete-dialog .field {
+  margin-bottom: 14px;
+}
+
+.btn-danger {
+  color: #fff;
+  background: #c2334b;
+}
+
+.btn-danger:hover {
+  background: #a82840;
+}
+
+@media (max-width: 700px) {
+  .account-section {
+    padding: 20px;
+  }
+}
+
+.delete-step[hidden] {
+  display: none;
+}
+
+.delete-dialog .match-actions .btn {
+  text-align: center;
+}
+
+.delete-dialog .field-error {
+  color: #c2334b;
+}

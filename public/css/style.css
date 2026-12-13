@@ -941,3 +941,116 @@ button:focus-visible {
 .form-status.error {
   color: #c2334b;
 }
+
+/* ============================================
+   Home page: people to chat with
+   ============================================ */
+.featured {
+  background: var(--surface);
+}
+
+.featured-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.featured-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e8edf3;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 20px rgba(31, 36, 48, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.featured-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(31, 36, 48, 0.1);
+}
+
+.featured-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.featured-top h4 {
+  margin: 0;
+  padding-right: 48px; /* room for the Demo badge */
+  font-size: 1.15rem;
+}
+
+.featured-card .demo-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 2px 8px;
+  background: var(--surface);
+  border: 1px solid #e3e9f0;
+  color: var(--muted);
+  backdrop-filter: none;
+  font-size: 0.65rem;
+}
+
+.featured-meta {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.featured-bio {
+  margin: 0;
+  flex: 1;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.featured-chat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.featured-chat svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* "Sign up to chat" popup */
+.chat-gate-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chat-gate-close:hover {
+  background: var(--surface);
+}
+
+.chat-gate h2 {
+  font-size: 1.6rem;
+}

@@ -93,3 +93,62 @@ form.addEventListener("submit", async (event) => {
   }
   renderPreview();
 })();
+
+// ---------------------------------------------------------------- delete account
+// Step 1 shows what you'd lose, step 2 asks for your password and "DELETE", step 3 confirms.
+const deleteDialog = document.getElementById("delete-dialog");
+const deleteForm = document.getElementById("delete-form");
+
+function showDeleteStep(step) {
+  deleteDialog.querySelectorAll(".delete-step").forEach((el) => {
+    el.hidden = el.dataset.step !== step;
+  });
+  deleteDialog.querySelector(`[data-step="${step}"] input, [data-step="${step}"] .btn-primary`)?.focus();
+}
+
+document.getElementById("delete-open").addEventListener("click", async () => {
+  const matches = await api("/api/matches").catch(() => []);
+  const talking = matches.filter((m) => m.lastMessage).length;
+  const links = user?.links ?? 0;
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  document.getElementById("delete-summary").textContent =
+    `You'll lose ${count(matches.length, "match", "matches")}, ${count(talking, "conversation", "conversations")} ` +
+    `and ${count(links, "link", "links")}.`;
+  deleteForm.reset();
+  deleteForm.querySelectorAll(".field-error").forEach((el) => (el.textContent = ""));
+  showDeleteStep("confirm");
+  deleteDialog.showModal();
+});
+
+document.getElementById("delete-continue").addEventListener("click", () => showDeleteStep("verify"));
+
+deleteDialog.addEventListener("click", (event) => {
+  if (event.target.closest("[data-close]")) deleteDialog.close();
+});
+
+deleteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  deleteForm.querySelectorAll(".field-error").forEach((el) => (el.textContent = ""));
+  const submit = deleteForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    const result = await api("/api/me/delete", {
+      method: "POST",
+      body: { password: deleteForm.elements.password.value, confirm: deleteForm.elements.confirm.value },
+    });
+    const until = new Date(result.removedAfter).toLocaleDateString([], { month: "long", day: "numeric" });
+    document.getElementById("delete-done-text").textContent =
+      `You've been signed out and your profile is hidden. Changed your mind? Sign in before ${until} to restore it.`;
+    deleteDialog.addEventListener("cancel", (e) => e.preventDefault()); // nothing to go back to
+    showDeleteStep("done");
+  } catch (error) {
+    const errors = error.data?.errors || { password: error.message };
+    for (const [name, message] of Object.entries(errors)) {
+      const slot = document.getElementById(`delete-${name}-error`);
+      if (slot) slot.textContent = message;
+    }
+    deleteForm.elements[Object.keys(errors)[0]]?.focus();
+  } finally {
+    submit.disabled = false;
+  }
+});

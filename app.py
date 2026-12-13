@@ -6,7 +6,7 @@ import re
 import secrets
 import sys
 from contextlib import asynccontextmanager
-from datetime import date, timezone
+from datetime import date, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -52,6 +52,16 @@ SEEKING = {"Men", "Women", "Everyone"}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_AGE = 18
 
+# Messaging AI profiles: a few free messages a day, then each one costs "links",
+# a pretend currency. Nothing here involves real money.
+FREE_BOT_MESSAGES = 5      # free messages to AI profiles in any 24 hours
+LINKS_PER_MESSAGE = 1      # cost of each message after that
+LINK_PACKS = {"small": 10, "medium": 30, "large": 100}  # what "Get links" adds
+
+# Deleted accounts are hidden right away and removed for good after this many days.
+# Signing in before then restores the account.
+DELETION_GRACE_DAYS = 30
+
 
 # ---------------------------------------------------------------- database
 
@@ -75,6 +85,7 @@ def init_db(reset=False):
         if reset:
             db.execute("DROP TABLE IF EXISTS messages, swipes, users CASCADE")
         db.execute((BASE_DIR / "schema.sql").read_text())
+        purge_deleted_accounts(db)
 
         if not db.execute("SELECT 1 FROM users WHERE is_sample LIMIT 1").fetchone():
             today = date.today()
@@ -86,6 +97,11 @@ def init_db(reset=False):
                     (f"{p['name'].lower()}@sample.invalid", p["name"], date(today.year - p["age"], 1, 1),
                      p["city"], p["job"], p["bio"], p["interests"], *p["colors"], p["likes_back"]),
                 )
+
+
+def purge_deleted_accounts(db):
+    """Remove accounts deleted more than DELETION_GRACE_DAYS ago, with their swipes and messages."""
+    db.execute("DELETE FROM users WHERE deleted_at < now() - make_interval(days => %s)", (DELETION_GRACE_DAYS,))
 
 
 # ---------------------------------------------------------------- passwords
@@ -138,7 +154,7 @@ def optional_user(request: Request, db: Db):
         user_id = signer.loads(token, max_age=SESSION_MAX_AGE)["uid"]
     except (BadSignature, KeyError, TypeError):
         return None
-    return db.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
+    return db.execute("SELECT * FROM users WHERE id = %s AND deleted_at IS NULL", (user_id,)).fetchone()
 
 
 def require_user(user: Annotated[dict | None, Depends(optional_user)]):
@@ -201,6 +217,7 @@ def own_profile(row):
         "gender": row["gender"],
         "seeking": row["seeking"],
         "birthdate": row["birthdate"].isoformat(),
+        "links": row["links"],
     }
 
 
@@ -223,7 +240,7 @@ def is_match(db, a, b):
 
 
 def matched_profile_or_404(db, user, other_id):
-    other = db.execute("SELECT * FROM users WHERE id = %s", (other_id,)).fetchone()
+    other = db.execute("SELECT * FROM users WHERE id = %s AND deleted_at IS NULL", (other_id,)).fetchone()
     if other is None or not is_match(db, user["id"], other_id):
         raise HTTPException(404, "You can only message your matches.")
     return other
@@ -252,6 +269,15 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Duo API", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def always_check_for_updates(request: Request, call_next):
+    # Browsers otherwise reuse old copies of the HTML, CSS and JS for a while after they change.
+    # "no-cache" makes them ask first; unchanged files come back as a tiny "304 Not Modified".
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -300,6 +326,15 @@ class SwipeIn(BaseModel):
 
 class MessageIn(BaseModel):
     text: str = ""
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = ""
+    confirm: str = ""
+
+
+class BuyLinksIn(BaseModel):
+    pack: str
 
 
 # ---------------------------------------------------------------- pages
@@ -356,6 +391,9 @@ def signup(body: SignupIn, response: Response, db: Db):
         db.commit()
     except UniqueViolation:
         db.rollback()
+        existing = db.execute("SELECT deleted_at FROM users WHERE lower(email) = %s", (email,)).fetchone()
+        if existing and existing["deleted_at"]:
+            return field_errors({"email": "This email's account is scheduled for deletion. Sign in to restore it."}, 409)
         return field_errors({"email": "An account with this email already exists."}, 409)
 
     start_session(response, user_id, remember=True)
@@ -368,8 +406,13 @@ def signin(body: SigninIn, response: Response, db: Db):
     if user is None or not user["password_hash"] or not verify_password(user["password_hash"], body.password):
         # Same message either way, so nobody can find out which emails have accounts.
         raise HTTPException(401, "Wrong email or password.")
+    restored = user["deleted_at"] is not None
+    if restored:
+        # Signing in during the grace period cancels the deletion.
+        db.execute("UPDATE users SET deleted_at = NULL WHERE id = %s", (user["id"],))
+        db.commit()
     start_session(response, user["id"], body.remember)
-    return {"ok": True}
+    return {"ok": True, "restored": restored}
 
 
 @app.post("/api/signout")
@@ -413,6 +456,26 @@ def update_me(body: ProfileIn, user: User, db: Db):
     return own_profile(updated)
 
 
+@app.post("/api/me/delete")
+def delete_me(body: DeleteAccountIn, user: User, response: Response, db: Db):
+    """Delete your account. It's hidden right away and removed for good after DELETION_GRACE_DAYS."""
+    errors = {}
+    if not verify_password(user["password_hash"], body.password):
+        errors["password"] = "That password isn't right."
+    if body.confirm.strip() != "DELETE":
+        errors["confirm"] = "Type DELETE to confirm."
+    if errors:
+        return field_errors(errors)
+
+    deleted_at = db.execute(
+        "UPDATE users SET deleted_at = now() WHERE id = %s RETURNING deleted_at", (user["id"],)
+    ).fetchone()["deleted_at"]
+    purge_deleted_accounts(db)
+    db.commit()
+    end_session(response)
+    return {"ok": True, "removedAfter": iso(deleted_at + timedelta(days=DELETION_GRACE_DAYS))}
+
+
 # ---------------------------------------------------------------- discover API
 
 @app.get("/api/discover")
@@ -420,7 +483,8 @@ def discover(user: User, db: Db):
     """Everyone you haven't liked or passed on yet. Real people first, then sample profiles."""
     rows = db.execute(
         """SELECT * FROM users
-           WHERE id != %s AND id NOT IN (SELECT target_id FROM swipes WHERE user_id = %s)
+           WHERE id != %s AND deleted_at IS NULL
+             AND id NOT IN (SELECT target_id FROM swipes WHERE user_id = %s)
            ORDER BY is_sample, created_at DESC
            LIMIT 50""",
         (user["id"], user["id"]),
@@ -428,9 +492,19 @@ def discover(user: User, db: Db):
     return [public_profile(r) for r in rows]
 
 
+@app.get("/api/featured")
+def featured(db: Db):
+    """A few demo profiles for the home page. Public, so signed-out visitors can see them.
+
+    Only ones that like everyone back, so liking them on Discover after signing up gives a match to chat with.
+    """
+    rows = db.execute("SELECT * FROM users WHERE is_sample AND likes_back ORDER BY id LIMIT 4").fetchall()
+    return [public_profile(r) for r in rows]
+
+
 @app.post("/api/swipe")
 def swipe(body: SwipeIn, user: User, db: Db):
-    target = db.execute("SELECT * FROM users WHERE id = %s", (body.targetId,)).fetchone()
+    target = db.execute("SELECT * FROM users WHERE id = %s AND deleted_at IS NULL", (body.targetId,)).fetchone()
     if target is None or target["id"] == user["id"]:
         raise HTTPException(404, "That profile doesn't exist.")
 
@@ -465,6 +539,7 @@ def matches(user: User, db: Db):
                SELECT id FROM messages
                WHERE (sender_id = %(me)s AND recipient_id = u.id) OR (sender_id = u.id AND recipient_id = %(me)s)
                ORDER BY id DESC LIMIT 1)
+           WHERE u.deleted_at IS NULL
            ORDER BY COALESCE(m.created_at, GREATEST(a.created_at, b.created_at)) DESC""",
         {"me": me},
     ).fetchall()
@@ -480,6 +555,35 @@ def matches(user: User, db: Db):
     ]
 
 
+def charges_links(profile_row):
+    """Messages cost links only when they go to an AI profile."""
+    return profile_row["is_sample"] and chatbot.enabled()
+
+
+def bot_allowance(db, user_id):
+    """How many free AI messages the user has left, and their links balance.
+
+    Only free messages count toward the limit. Each one frees up again 24 hours after it was sent.
+    """
+    used = db.execute(
+        """SELECT COUNT(*) AS n, MIN(m.created_at) AS oldest
+           FROM messages m JOIN users u ON u.id = m.recipient_id
+           WHERE m.sender_id = %s AND u.is_sample AND m.cost = 0
+             AND m.created_at > now() - interval '24 hours'""",
+        (user_id,),
+    ).fetchone()
+    links = db.execute("SELECT links FROM users WHERE id = %s", (user_id,)).fetchone()["links"]
+    free_left = max(0, FREE_BOT_MESSAGES - used["n"])
+    return {
+        "links": links,
+        "freeLeft": free_left,
+        "freeLimit": FREE_BOT_MESSAGES,
+        "cost": LINKS_PER_MESSAGE,
+        # When the next free message becomes available (only once they're all used).
+        "moreFreeAt": iso(used["oldest"] + timedelta(hours=24)) if free_left == 0 and used["oldest"] else None,
+    }
+
+
 def message_json(row, me):
     return {"id": row["id"], "text": row["body"], "mine": row["sender_id"] == me, "sentAt": iso(row["created_at"])}
 
@@ -490,6 +594,7 @@ def get_messages(other_id: int, user: User, db: Db):
     return {
         "profile": public_profile(other),
         "messages": [message_json(r, user["id"]) for r in thread_rows(db, user["id"], other_id)],
+        "allowance": bot_allowance(db, user["id"]) if charges_links(other) else None,
     }
 
 
@@ -500,17 +605,54 @@ def send_message(other_id: int, body: MessageIn, user: User, db: Db, background:
     if not text:
         raise HTTPException(400, "Message can't be empty.")
 
+    cost = 0
+    if charges_links(other):
+        # Lock the user's row so two quick messages can't both use the last free message or link.
+        db.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (user["id"],))
+        allowance = bot_allowance(db, user["id"])
+        if allowance["freeLeft"] == 0:
+            if allowance["links"] < LINKS_PER_MESSAGE:
+                db.rollback()
+                return JSONResponse(
+                    {"error": "You're out of free messages. Get more links to keep chatting.",
+                     "needLinks": True, "allowance": allowance},
+                    status_code=402,
+                )
+            cost = LINKS_PER_MESSAGE
+            db.execute("UPDATE users SET links = links - %s WHERE id = %s", (cost, user["id"]))
+
     row = db.execute(
-        "INSERT INTO messages (sender_id, recipient_id, body) VALUES (%s, %s, %s) RETURNING *",
-        (user["id"], other_id, text),
+        "INSERT INTO messages (sender_id, recipient_id, body, cost) VALUES (%s, %s, %s, %s) RETURNING *",
+        (user["id"], other_id, text, cost),
     ).fetchone()
     db.commit()
 
     # Demo profiles answer with AI, after the response is sent so the user isn't kept waiting.
-    if other["is_sample"] and chatbot.enabled():
+    if charges_links(other):
         background.add_task(reply_as_demo, demo_id=other_id, user_id=user["id"])
 
-    return message_json(row, user["id"])
+    return {
+        "message": message_json(row, user["id"]),
+        "allowance": bot_allowance(db, user["id"]) if charges_links(other) else None,
+    }
+
+
+# ---------------------------------------------------------------- links (pretend currency)
+
+@app.get("/api/links")
+def get_links(user: User, db: Db):
+    return {**bot_allowance(db, user["id"]), "packs": [{"id": k, "links": v} for k, v in LINK_PACKS.items()]}
+
+
+@app.post("/api/links/buy")
+def buy_links(body: BuyLinksIn, user: User, db: Db):
+    """Adds a pack of links. They're pretend, so there's no payment step."""
+    amount = LINK_PACKS.get(body.pack)
+    if amount is None:
+        raise HTTPException(400, "Unknown pack.")
+    db.execute("UPDATE users SET links = links + %s WHERE id = %s", (amount, user["id"]))
+    db.commit()
+    return bot_allowance(db, user["id"])
 
 
 def load_demo_chat(demo_id, user_id):

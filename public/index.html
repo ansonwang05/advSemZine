@@ -7,7 +7,10 @@
     <title>Duo</title>
     <link rel="icon" type="image/jpeg" href="images/DuoFavicon.jpg" />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script src="js/api.js" defer></script>
     <script src="js/main.js" defer></script>
+    <script src="js/featured.js" defer></script>
   </head>
   <body>
     <header class="match-header">
@@ -104,6 +107,15 @@
         </div>
       </section>
 
+      <!-- People to chat with (filled in by js/featured.js) -->
+      <section class="section featured" id="featured" hidden>
+        <div class="section-inner">
+          <h3 class="section-title">Say hi to someone new</h3>
+          <p class="section-lead">A few of the people on Duo. Create a free account to start chatting.</p>
+          <ul class="featured-grid" id="featured-grid"></ul>
+        </div>
+      </section>
+
       <!-- How it works -->
       <section class="section" id="how-it-works">
         <div class="section-inner">
@@ -148,5 +160,16 @@
         <p>&copy; <span id="year">2026</span> Duo. All rights reserved.</p>
       </div>
     </footer>
+
+    <dialog class="match-dialog chat-gate" id="chat-gate" aria-labelledby="chat-gate-title">
+      <button type="button" class="chat-gate-close" id="chat-gate-close" aria-label="Close">×</button>
+      <div class="match-avatars" id="chat-gate-avatar"></div>
+      <h2 id="chat-gate-title"></h2>
+      <p id="chat-gate-text"></p>
+      <div class="match-actions">
+        <a href="signup.html" class="btn btn-primary" id="chat-gate-signup" autofocus>Sign up to chat</a>
+        <a href="signin.html" class="btn btn-ghost" id="chat-gate-signin">I already have an account</a>
+      </div>
+    </dialog>
   </body>
 </html>
