@@ -1,0 +1,5 @@
+fastapi>=0.168,<1
+uvicorn[standard]>=0.56
+httpx>=0.29
+itsdangerous>=2.2
+python-dotenv>=1.2
