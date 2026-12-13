@@ -10,6 +10,9 @@ let matches = [];
 let activeId = Number(new URLSearchParams(location.search).get("id")) || null;
 let thread = [];
 let awaitingReply = false; // a demo profile's AI reply is on its way
+let allowance = null; // free AI messages left and links balance (null when chatting with a real person)
+
+const linksDialog = document.getElementById("links-dialog");
 
 function renderSidebar() {
   const e = escapeHTML;
@@ -79,6 +82,7 @@ async function openChat(id) {
   }
   const p = data.profile;
   thread = data.messages;
+  allowance = data.allowance;
   layout.dataset.view = "chat";
 
   chatPanel.innerHTML = `
@@ -93,6 +97,7 @@ async function openChat(id) {
       </div>
     </header>
     <div class="chat-thread" id="chat-thread"></div>
+    <div class="links-meter" id="links-meter" hidden></div>
     <form class="chat-form" id="chat-form">
       <label for="chat-input" class="visually-hidden">Message ${escapeHTML(p.name)}</label>
       <input id="chat-input" type="text" placeholder="Message ${escapeHTML(p.name)}…" autocomplete="off" maxlength="500" />
@@ -101,6 +106,7 @@ async function openChat(id) {
       </button>
     </form>`;
   renderThread(p);
+  renderMeter();
 
   const input = document.getElementById("chat-input");
   document.getElementById("chat-form").addEventListener("submit", async (event) => {
@@ -109,13 +115,21 @@ async function openChat(id) {
     if (!text) return;
     input.value = "";
     try {
-      const message = await api(`/api/messages/${id}`, { method: "POST", body: { text } });
-      thread.push(message);
+      const result = await api(`/api/messages/${id}`, { method: "POST", body: { text } });
+      thread.push(result.message);
+      allowance = result.allowance;
+      renderMeter();
       if (p.aiReplies) waitForReply(p);
       renderThread(p);
       loadMatches();
     } catch (error) {
       input.value = text; // keep what they typed so they can retry
+      if (error.data?.needLinks) {
+        allowance = error.data.allowance;
+        renderMeter();
+        openLinksDialog(`You've used your ${allowance.freeLimit} free messages. Each message costs ${plural(allowance.cost, "link")} after that.`);
+        return;
+      }
       alert(error.message);
     }
     input.focus();
@@ -124,8 +138,71 @@ async function openChat(id) {
   chatPanel.querySelector(".chat-back").addEventListener("click", closeChat);
 }
 
+// The line above the message box: free messages left, or the links balance.
+function renderMeter() {
+  const meter = document.getElementById("links-meter");
+  if (!meter) return;
+  meter.hidden = !allowance;
+  if (!allowance) return;
+  const { freeLeft, freeLimit, links, cost, moreFreeAt } = allowance;
+  const status = freeLeft > 0
+    ? `<strong>${freeLeft} of ${freeLimit}</strong> free messages left`
+    : `${plural(cost, "link")} per message${moreFreeAt ? ` · next free one ${clockTime(moreFreeAt)}` : ""}`;
+  meter.innerHTML = `
+    <span>${status}</span>
+    <button type="button" class="links-balance" aria-label="You have ${plural(links, "link")}. Get more">
+      🔗 ${links} <span>Get links</span>
+    </button>`;
+  meter.querySelector(".links-balance").addEventListener("click", () => openLinksDialog());
+}
+
+async function openLinksDialog(reason) {
+  let info;
+  try {
+    info = await api("/api/links");
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+  document.getElementById("links-text").textContent =
+    `${reason ? reason + " " : ""}You have ${plural(info.links, "link")}.`;
+  document.getElementById("links-packs").innerHTML = info.packs.map((pack) => `
+    <button type="button" class="links-pack" data-pack="${escapeHTML(pack.id)}">
+      <strong>+${pack.links}</strong> links
+    </button>`).join("");
+  if (!linksDialog.open) linksDialog.showModal();
+}
+
+document.getElementById("links-packs").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-pack]");
+  if (!button) return;
+  try {
+    const result = await api("/api/links/buy", { method: "POST", body: { pack: button.dataset.pack } });
+    if (allowance) allowance = result;
+    renderMeter();
+    linksDialog.close();
+    document.getElementById("chat-input")?.focus();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+document.getElementById("links-close").addEventListener("click", () => linksDialog.close());
+
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// "at 3:03 PM", or "tomorrow at 3:03 PM" when it isn't today.
+function clockTime(iso) {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return date.toDateString() === new Date().toDateString() ? `at ${time}` : `tomorrow at ${time}`;
+}
+
 function closeChat() {
   activeId = null;
+  allowance = null;
   history.replaceState(null, "", "messages.html");
   layout.dataset.view = "list";
   renderSidebar();
