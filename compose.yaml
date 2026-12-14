@@ -39,6 +39,9 @@ services:
       CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
       CHATBOT_BASE_URL: ${CHATBOT_BASE_URL:-https://openrouter.ai/api/v1}
       CHATBOT_MODEL: ${CHATBOT_MODEL:-openrouter/auto}
+      CHATBOT_BACKUP_API_KEY: ${CHATBOT_BACKUP_API_KEY:-}
+      CHATBOT_BACKUP_BASE_URL: ${CHATBOT_BACKUP_BASE_URL:-}
+      CHATBOT_BACKUP_MODEL: ${CHATBOT_BACKUP_MODEL:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}   # set to 1 when the site is served over https
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"   # change to "${APP_PORT:-8000}:8000" to allow other computers

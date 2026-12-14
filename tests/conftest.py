@@ -30,6 +30,7 @@ if not _main_url:
 TEST_DATABASE_URL = _main_url.rsplit("/", 1)[0] + "/duo_test"
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["CHATBOT_API_KEY"] = ""  # AI replies off unless a test uses the ai_on fixture
+os.environ["CHATBOT_BACKUP_API_KEY"] = ""  # never use a real backup key either
 os.environ["CHATBOT_BASE_URL"] = "http://127.0.0.1:9"  # nowhere, just in case
 os.environ.setdefault("SECRET_KEY", "test-secret")
 
@@ -58,6 +59,7 @@ def fresh_database(monkeypatch):
     """Every test starts with empty tables plus the 8 demo profiles."""
     duo.init_db(reset=True)
     monkeypatch.setenv("CHATBOT_API_KEY", "")
+    monkeypatch.setenv("CHATBOT_BACKUP_API_KEY", "")
 
 
 @pytest.fixture
