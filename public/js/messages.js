@@ -144,12 +144,13 @@ function renderMeter() {
   if (!meter) return;
   meter.hidden = !allowance;
   if (!allowance) return;
-  const { freeLeft, freeLimit, links, cost, moreFreeAt } = allowance;
+  const { freeLeft, freeLimit, links, cost, moreFreeAt, spentCents } = allowance;
   const status = freeLeft > 0
     ? `<strong>${freeLeft} of ${freeLimit}</strong> free messages left`
     : `${plural(cost, "link")} per message${moreFreeAt ? ` · next free one ${clockTime(moreFreeAt)}` : ""}`;
+  const spent = spentCents > 0 ? ` · <span class="links-spent">${money(spentCents)} spent</span>` : "";
   meter.innerHTML = `
-    <span>${status}</span>
+    <span>${status}${spent}</span>
     <button type="button" class="links-balance" aria-label="You have ${plural(links, "link")}. Get more">
       🔗 ${links} <span>Get links</span>
     </button>`;
@@ -166,9 +167,12 @@ async function openLinksDialog(reason) {
   }
   document.getElementById("links-text").textContent =
     `${reason ? reason + " " : ""}You have ${plural(info.links, "link")}.`;
+  document.getElementById("links-spent").innerHTML = spendingHTML(info);
   document.getElementById("links-packs").innerHTML = info.packs.map((pack) => `
     <button type="button" class="links-pack" data-pack="${escapeHTML(pack.id)}">
+      ${pack.tag ? `<span class="links-pack-tag">${escapeHTML(pack.tag)}</span>` : ""}
       <strong>+${pack.links}</strong> links
+      <span class="links-pack-price">${money(pack.priceCents)}</span>
     </button>`).join("");
   if (!linksDialog.open) linksDialog.showModal();
 }
@@ -188,6 +192,17 @@ document.getElementById("links-packs").addEventListener("click", async (event) =
 });
 
 document.getElementById("links-close").addEventListener("click", () => linksDialog.close());
+
+// The running total of pretend money, and what each paid message has cost on average.
+function spendingHTML({ spentCents, centsPerMessage }) {
+  if (!spentCents) return "";
+  return `You've spent <strong>${money(spentCents)}</strong> on links so far. ` +
+    `Each message is costing you about <strong>${money(centsPerMessage)}</strong>.`;
+}
+
+function money(cents) {
+  return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
 
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
