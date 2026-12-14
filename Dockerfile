@@ -28,7 +28,8 @@ EXPOSE 8000
 
 # Healthy once the home page loads.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=4)"
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/', timeout=4)"
 
-# --proxy-headers: trust X-Forwarded-* from a reverse proxy or host (Render, Fly.io, ...) for https.
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# Listens on $PORT when the host sets one (Render uses 10000), otherwise 8000.
+# --proxy-headers: trust X-Forwarded-* from the host's https proxy.
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"]
