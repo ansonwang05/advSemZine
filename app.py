@@ -56,7 +56,13 @@ MIN_AGE = 18
 # a pretend currency. Nothing here involves real money.
 FREE_BOT_MESSAGES = 5      # free messages to AI profiles in any 24 hours
 LINKS_PER_MESSAGE = 1      # cost of each message after that
-LINK_PACKS = {"small": 10, "medium": 30, "large": 100}  # what "Get links" adds
+# What "Get links" offers. The prices are pretend: nothing is charged, but each user's
+# running total is kept to show how quickly in-app purchases add up.
+LINK_PACKS = {
+    "small": {"links": 1, "price_cents": 99},
+    "medium": {"links": 3, "price_cents": 249, "tag": "Popular"},
+    "large": {"links": 5, "price_cents": 399, "tag": "Best value"},
+}
 
 # Deleted accounts are hidden right away and removed for good after this many days.
 # Signing in before then restores the account.
@@ -572,10 +578,21 @@ def bot_allowance(db, user_id):
              AND m.created_at > now() - interval '24 hours'""",
         (user_id,),
     ).fetchone()
-    links = db.execute("SELECT links FROM users WHERE id = %s", (user_id,)).fetchone()["links"]
+    wallet = db.execute(
+        """SELECT links, pretend_spent_cents,
+                  (SELECT COUNT(*) FROM messages WHERE sender_id = %s AND cost > 0) AS paid_messages,
+                  (SELECT COALESCE(SUM(cost), 0) FROM messages WHERE sender_id = %s) AS links_used
+           FROM users WHERE id = %s""",
+        (user_id, user_id, user_id),
+    ).fetchone()
+    links_bought = wallet["links"] + wallet["links_used"]
     free_left = max(0, FREE_BOT_MESSAGES - used["n"])
     return {
-        "links": links,
+        "links": wallet["links"],
+        "spentCents": wallet["pretend_spent_cents"],  # pretend money spent on links so far
+        "paidMessages": wallet["paid_messages"],      # messages that cost links
+        # What one message costs on average: the price paid per link, times links per message.
+        "centsPerMessage": round(wallet["pretend_spent_cents"] / links_bought * LINKS_PER_MESSAGE) if links_bought else 0,
         "freeLeft": free_left,
         "freeLimit": FREE_BOT_MESSAGES,
         "cost": LINKS_PER_MESSAGE,
@@ -641,16 +658,21 @@ def send_message(other_id: int, body: MessageIn, user: User, db: Db, background:
 
 @app.get("/api/links")
 def get_links(user: User, db: Db):
-    return {**bot_allowance(db, user["id"]), "packs": [{"id": k, "links": v} for k, v in LINK_PACKS.items()]}
+    packs = [{"id": k, "links": v["links"], "priceCents": v["price_cents"], "tag": v.get("tag")}
+             for k, v in LINK_PACKS.items()]
+    return {**bot_allowance(db, user["id"]), "packs": packs}
 
 
 @app.post("/api/links/buy")
 def buy_links(body: BuyLinksIn, user: User, db: Db):
-    """Adds a pack of links. They're pretend, so there's no payment step."""
-    amount = LINK_PACKS.get(body.pack)
-    if amount is None:
+    """Adds a pack of links. The price is pretend: it's only added to the user's running total."""
+    pack = LINK_PACKS.get(body.pack)
+    if pack is None:
         raise HTTPException(400, "Unknown pack.")
-    db.execute("UPDATE users SET links = links + %s WHERE id = %s", (amount, user["id"]))
+    db.execute(
+        "UPDATE users SET links = links + %s, pretend_spent_cents = pretend_spent_cents + %s WHERE id = %s",
+        (pack["links"], pack["price_cents"], user["id"]),
+    )
     db.commit()
     return bot_allowance(db, user["id"])
 
