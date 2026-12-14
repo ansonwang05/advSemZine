@@ -75,7 +75,7 @@ Demo profiles can't sign in and are labeled "Demo" in the app. Some of them like
 
 ## Links (messaging limit for AI profiles)
 
-Each user gets **5 free messages to AI profiles in any 24 hours**. After that, every message costs **1 link**, a pretend currency users top up from the "Get links" button in a chat. Messages between real people are always free and unlimited, and so are demo profiles while AI replies are turned off. Change the numbers at the top of `app.py`: `FREE_BOT_MESSAGES`, `LINKS_PER_MESSAGE` and `LINK_PACKS`.
+Each user gets **5 free messages to AI profiles in any 24 hours**. After that, every message costs **1 link**. Users top up from the "Get links" button in a chat: **1 link for $0.99, 3 for $2.49 or 5 for $3.99**. The prices are pretend and nothing is charged. The app keeps a running total of what each user has "spent" and shows roughly what each message is costing them, to show how quickly in-app purchases add up. Messages between real people are always free and unlimited, and so are demo profiles while AI replies are turned off. Change the numbers at the top of `app.py`: `FREE_BOT_MESSAGES`, `LINKS_PER_MESSAGE` and `LINK_PACKS`.
 
 ## Deleting an account
 

@@ -1,4 +1,5 @@
 .env
+gen_secret.py
 
 # Python
 .venv/

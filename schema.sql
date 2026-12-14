@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   is_sample     BOOLEAN     NOT NULL DEFAULT FALSE,
   likes_back    BOOLEAN     NOT NULL DEFAULT FALSE, -- sample profiles that like anyone who likes them
   links         INTEGER     NOT NULL DEFAULT 0 CHECK (links >= 0), -- pretend currency for messaging AI profiles
+  pretend_spent_cents INTEGER NOT NULL DEFAULT 0,  -- pretend dollars "spent" on links, to show how it adds up
   deleted_at    TIMESTAMPTZ,                       -- set when the user deletes their account; removed for good 30 days later
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -46,3 +47,4 @@ CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, recipient_i
 ALTER TABLE users ADD COLUMN IF NOT EXISTS links INTEGER NOT NULL DEFAULT 0 CHECK (links >= 0);
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS cost INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pretend_spent_cents INTEGER NOT NULL DEFAULT 0;
